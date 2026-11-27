@@ -18,11 +18,18 @@ def library():
     out = ROOT / "build" / ("node.dll" if os.name == "nt" else "node.so")
     flags = ["-static-libgcc"] if os.name == "nt" else ["-fPIC"]
     subprocess.run([gcc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-shared", *flags,
-                    "src/isotp.c", "src/uds.c", "src/node.c", "-o", str(out)], cwd=ROOT, check=True)
+                    "-Isrc", "src/isotp.c", "src/uds.c", "src/node.c", "test_harness.c", "-o", str(out)], cwd=ROOT, check=True)
     lib = ctypes.CDLL(str(out))
     lib.node_init.argtypes = [ctypes.c_uint32]
     lib.node_rx.argtypes = [ctypes.c_char_p, ctypes.c_uint8, ctypes.c_uint32]
     lib.node_tx.argtypes = [ctypes.c_char_p, ctypes.c_uint32]
+    lib.node_set_tx_dl.argtypes = [ctypes.c_uint8]
+    lib.tp_init.argtypes = [ctypes.c_uint8]
+    lib.tp_send.argtypes = [ctypes.c_char_p, ctypes.c_uint32]
+    lib.tp_rx.argtypes = [ctypes.c_char_p, ctypes.c_uint8, ctypes.c_uint32]
+    lib.tp_tx.argtypes = [ctypes.c_char_p, ctypes.c_uint32]
+    lib.tp_take.argtypes = [ctypes.c_char_p]
+    lib.tp_take.restype = ctypes.c_uint32
     return lib
 
 
@@ -35,8 +42,9 @@ class Node:
         self.lib.node_rx(bytes(data), len(data), now)
 
     def tx(self, now=0):
-        frame = ctypes.create_string_buffer(8)
-        return frame.raw if self.lib.node_tx(frame, now) else None
+        frame = ctypes.create_string_buffer(64)
+        n = self.lib.node_tx(frame, now)
+        return frame.raw[:n] if n else None
 
 
 @pytest.fixture

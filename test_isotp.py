@@ -76,7 +76,7 @@ def test_slow_consecutive_frame_drops_the_message(node):
 
 
 def test_oversized_message_is_refused(node):
-    node.rx(bytes([0x1F, 0xFF, 1, 2, 3, 4, 5, 6]))
+    node.rx(bytes([0x10, 0x00, 0x00, 0x01, 0x00, 0x00, 1, 2]))      # 65536 bytes announced
     assert node.tx() == frame(0x32, 0x00, 0x00)
 
 
